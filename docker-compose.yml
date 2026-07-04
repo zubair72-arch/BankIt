@@ -1,0 +1,76 @@
+services:
+  bankit-app:
+    build:
+      context: .
+      network: host
+    container_name: bankit-app
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=oracle-db-1
+      - DB_PORT=1521
+      - DB_NAME=XEPDB1               # ← use default PDB
+      - DB_USER=BANKAPP
+      - DB_PASSWORD=ashab105
+      - KAFKA_HOST=kafka-1
+      - KAFKA_PORT=29092
+      - REDIS_HOST=redis-1
+      - MAIL_PASSWORD=tnul ibuw dmsb epjo
+      - JWT_SECRET=4960137a1d03c27ead415d28fb5341f94567ac82a89d4c0be4ad9e73903a1bd3
+    depends_on:
+      oracle-db-1:
+        condition: service_healthy   # waits for healthcheck to pass
+      kafka-1:
+        condition: service_started
+      redis-1:
+        condition: service_started
+
+  oracle-db-1:
+    image: gvenzl/oracle-xe
+    container_name: oracle-db-1
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PASSWORD=ashab105
+      - APP_USER=BANKAPP
+      - APP_USER_PASSWORD=ashab105
+      # ORACLE_DATABASE omitted → defaults to XEPDB1
+    healthcheck:
+      test: ["CMD", "sqlplus", "-l", "system/ashab105@//localhost:1521/XEPDB1", "select 1 from dual;"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ... rest of services (redis, zookeeper, kafka) unchanged
+
+  redis-1:
+    image: redis:latest
+    container_name: redis-1
+    ports:
+      - "6379:6379"
+
+  zookeeper-1:
+    image: confluentinc/cp-zookeeper:7.4.4
+    container_name: zookeeper-1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.4.4
+    container_name: kafka-1
+    depends_on:
+      - zookeeper-1
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper-1:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka-1:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1

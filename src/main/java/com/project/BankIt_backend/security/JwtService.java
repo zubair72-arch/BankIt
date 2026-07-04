@@ -6,6 +6,7 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -22,7 +23,8 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class JwtService {
 
-    private static final String SECURITY_KEY = "4960137a1d03c27ead415d28fb5341f94567ac82a89d4c0be4ad9e73903a1bd3";
+    @Value("${application.security.jwt.secret-key}")
+    private String securityKey;
 
     private final RedisTemplate<String, String> redisTemplate;
 
@@ -30,7 +32,7 @@ public class JwtService {
     //takes the SECURITY_KEY assumes it is encoded in base64, decodes it into bytes[] and
     // converts it into a specialized cryptographic secret key using HMAC-SHA algorithm
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(SECURITY_KEY);
+        byte[] keyBytes = Decoders.BASE64.decode(securityKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 

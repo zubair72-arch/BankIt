@@ -3,7 +3,8 @@ spring:
     host: smtp.gmail.com
     port: 587
     username: ashab.project.bot@gmail.com
-    password: tnul ibuw dmsb epjo
+    # Injects password from environment. DO NOT hardcode the real password here.
+    password: ${MAIL_PASSWORD}
     properties:
       mail:
         smtp:
@@ -13,22 +14,27 @@ spring:
 
   application:
     name: BankIt_backend
+
   datasource:
-    url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
-    username: BANKAPP
-    password: ashab105
+    # Uses DB_HOST if provided by Docker, otherwise defaults to localhost
+    url: jdbc:oracle:thin:@//${DB_HOST:localhost}:${DB_PORT:1521}/${DB_NAME:FREEPDB1}
+    username: ${DB_USER:BANKAPP}
+    password: ${DB_PASSWORD:ashab105}
     driver-class-name: oracle.jdbc.OracleDriver
+
   data:
     redis:
-      host: localhost
+      host: ${REDIS_HOST:localhost}
       port: 6379
+
   jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
     hibernate:
       ddl-auto: update
     show-sql: true
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_HOST:localhost}:${KAFKA_PORT:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -39,6 +45,12 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
         spring.json.value.default.type: com.project.BankIt_backend.kafka_.event.TransactionCompletedEvent
+
+# Custom application variables (Root level)
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET} # Grabs from environment variables
 
 logging:
   level:

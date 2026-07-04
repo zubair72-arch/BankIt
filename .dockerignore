@@ -1,0 +1,16 @@
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Build directories
+target/
+!target/*.jar
+
+# Version control
+.git/
+.gitignore
+
+# Logs and temp files
+*.log
